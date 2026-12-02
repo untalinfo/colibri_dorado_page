@@ -44,7 +44,7 @@ The `receipts` bucket is private (5 MB, jpeg/png/webp/pdf).
 
 ## Edge Functions
 
-`get-lot`, `create-order`, `submit-receipt` (public, JWT verified) and
+`get-lot`, `create-order`, `subscribe-alert`, `submit-receipt` (public, JWT verified) and
 `telegram-webhook` (`verify_jwt = false`: Telegram sends no JWT, so it is
 authenticated by the `secret_token` header; wrong/missing header gives 401, an
 unset secret rejects everything). The webhook only accepts `callback_query`
@@ -62,6 +62,8 @@ Copy `supabase/functions/.env.example` and fill it in; deploy with
 | `ALLOWED_ORIGINS` | exact site origins for CORS |
 | `IP_HASH_SALT` | long random string |
 | `RATE_LIMIT_PER_HOUR` | create-order limit per IP |
+| `SUBSCRIBE_RATE_LIMIT_PER_HOUR` | subscribe-alert limit per IP (separate from create-order) |
+| `ALERTS_SUBSCRIBE_ENABLED` | runtime kill switch: only `true` enables subscribe-alert, otherwise it answers `503 SUBSCRIBE_DISABLED` (no site rebuild needed) |
 | `CLIENT_IP_HEADER` | pin the platform client-IP header |
 | `TELEGRAM_BOT_TOKEN` | bot token from @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | random string, also used as `secret_token` below |
@@ -107,10 +109,10 @@ every function call fails CORS.
 
 - [ ] Privacy policy (Ley 1581) and shipping terms published; the consent link in `OrderFormStep.jsx` points to it (today it is a dead `#politica-de-privacidad` anchor).
 - [ ] Run pgTAP locally (`supabase start`, `supabase db reset`, `supabase test db`) and one end-to-end receipt upload before enabling the flag.
-- [ ] Confirm the platform's client-IP header on the deployed function, then pin `CLIENT_IP_HEADER`.
+- [ ] Confirm the platform's client-IP header on the deployed function, then pin `CLIENT_IP_HEADER`. Without it every caller shares the `unknown` rate-limit bucket, so a few requests lock out create-order and subscribe-alert for everyone.
 - [ ] Set `RATE_LIMIT_PER_HOUR`, `IP_HASH_SALT` (random), `ALLOWED_ORIGINS` (production origin only).
 - [ ] Service role key is injected by Supabase; never ship it to the client.
-- [ ] `supabase db push` and `supabase functions deploy` (get-lot, create-order, submit-receipt, telegram-webhook).
+- [ ] `supabase db push` and `supabase functions deploy` (get-lot, create-order, subscribe-alert, submit-receipt, telegram-webhook).
 - [ ] Lot row created with the upsert above (real Nequi number, holder/QR, price, stock), never in git; `get-lot` returns it.
 - [ ] Telegram bot, `ADMIN_CHAT_IDS`, webhook secret, `setWebhook` done; `getWebhookInfo` shows the URL and no `last_error_message`.
 - [ ] Every `ADMIN_CHAT_IDS` entry is an admin's personal user id (private chat with the bot, who has pressed Start), not a group id: taps are only accepted when both the tapping user and the chat match one of them.

@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { parseAdminIds } from './core/admin/admins.js';
 import { changeLotResult, summaryRows } from './core/admin/lotChange.js';
 import { adjustStockResult } from './core/admin/stock.js';
+import { CONSENT_VERSION } from './core/alerts/rules.js';
 import { resolveClientIp as defaultResolveClientIp } from './core/clientIp.js';
 import { createEmailChannel } from './core/notify/email.js';
 import { createNotifier } from './core/notify/notifier.js';
@@ -33,6 +34,17 @@ export function loadConfig() {
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
+  };
+}
+
+// subscribe-alert has its own limit and kill switch, independent from create-order.
+// Only the exact string 'true' enables it; unset/anything else answers 503.
+export function loadSubscribeConfig() {
+  return {
+    ...loadConfig(),
+    rateLimit: Number.parseInt(Deno.env.get('SUBSCRIBE_RATE_LIMIT_PER_HOUR') ?? '', 10),
+    subscribeEnabled: Deno.env.get('ALERTS_SUBSCRIBE_ENABLED')?.trim() === 'true',
+    consentVersion: CONSENT_VERSION,
   };
 }
 
@@ -108,7 +120,7 @@ export function loadWebhookConfig() {
 
 // Notifiers are NOT built here: only submit-receipt needs them (see its shell), so get-lot and
 // create-order never construct channels or log channel_disabled.
-export function buildDeps() {
+export function buildDeps(config = loadConfig()) {
   const supabase = createClient(required('SUPABASE_URL'), required('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -130,6 +142,14 @@ export function buildDeps() {
         p_customer: a.customer,
         p_ref: a.ref,
         p_token_hash: a.tokenHash,
+        p_ip_hash: a.ipHash,
+        p_rate_limit: a.rateLimit,
+      }),
+    // Returns { data, error } as-is: the handler maps RPC errors itself.
+    subscribeAlert: (a) =>
+      supabase.rpc('subscribe_alert', {
+        p_email: a.email,
+        p_consent_version: a.consentVersion,
         p_ip_hash: a.ipHash,
         p_rate_limit: a.rateLimit,
       }),
@@ -291,7 +311,7 @@ export function buildDeps() {
   return {
     db,
     storage,
-    config: loadConfig(),
+    config,
     resolveClientIp: loadClientIpResolver(),
   };
 }

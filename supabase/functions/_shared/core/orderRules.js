@@ -1,6 +1,6 @@
 // Pure validation shared by Edge Functions and the SPA. No runtime-specific imports.
 const PHONE_RE = /^3\d{9}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Zero-width and BOM characters that would let "invisible" text pass as non-empty.
 const INVISIBLE_RE = /[​-‍⁠﻿]/g;
 
@@ -16,7 +16,7 @@ const text = (v) =>
   typeof v === 'string' ? v.normalize('NFKC').replace(INVISIBLE_RE, '').trim() : '';
 
 // Any value other than empty/missing means a bot filled the hidden field.
-function isHoneypotHit(value) {
+export function isHoneypotHit(value) {
   if (value === undefined || value === null) return false;
   if (typeof value === 'string') return value.trim() !== '';
   return true;
