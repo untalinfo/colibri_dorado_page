@@ -78,8 +78,9 @@ export default function Hero({ onOpenNotify, onOpenOrder }) {
           variants={itemVariants}
           className="text-base sm:text-lg text-sand-300 max-w-xl font-normal leading-relaxed mb-12 font-sans"
         >
-          Miel sin procesar, cosechada a mano en el corazón de la zona cafetera caucana. Sin someter a
-          calor ni procesos industriales, preservando viva la esencia botánica de los bosques subandinos.
+          Miel sin procesar, cosechada a mano en el corazón de la zona cafetera caucana. Sin someter
+          a calor ni procesos industriales, preservando viva la esencia botánica de los bosques
+          subandinos.
         </motion.p>
 
         {/* Actions */}
@@ -98,16 +99,18 @@ export default function Hero({ onOpenNotify, onOpenOrder }) {
             <ArrowRight className="w-4 h-4 text-honey-300" strokeWidth={1.5} />
           </motion.button>
 
-          {/* Secondary Action */}
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={onOpenNotify}
-            className="px-7 py-4 rounded-full font-medium text-sm text-sand-300 hover:text-sand-100 bg-forest-900/90 hover:bg-forest-800 transition-colors flex items-center justify-center gap-2"
-          >
-            <Bell className="w-4 h-4 text-honey-400" strokeWidth={1.5} />
-            <span>Avisarme de Próxima Cosecha</span>
-          </motion.button>
+          {/* Secondary Action: only when alerts are configured */}
+          {onOpenNotify && (
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              type="button"
+              onClick={onOpenNotify}
+              className="px-7 py-4 rounded-full font-medium text-sm text-sand-300 hover:text-sand-100 bg-forest-900/90 hover:bg-forest-800 transition-colors flex items-center justify-center gap-2"
+            >
+              <Bell className="w-4 h-4 text-honey-400" strokeWidth={1.5} />
+              <span>Avisarme de Próxima Cosecha</span>
+            </motion.button>
+          )}
         </motion.div>
 
         {/* Batch Status note */}
