@@ -42,6 +42,9 @@ entrypoint = "./functions/get-lot/index.js"
 [functions.create-order]
 entrypoint = "./functions/create-order/index.js"
 
+[functions.subscribe-alert]
+entrypoint = "./functions/subscribe-alert/index.js"
+
 [functions.submit-receipt]
 entrypoint = "./functions/submit-receipt/index.js"
 
