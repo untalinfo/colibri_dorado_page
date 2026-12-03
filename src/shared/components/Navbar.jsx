@@ -21,9 +21,14 @@ export default function Navbar({ onOpenNotify, onOpenOrder }) {
           onClick={closeMenu}
           className="flex shrink-0 items-center gap-2.5 sm:gap-3.5 group"
         >
-          <div className="w-9 h-9 rounded-full bg-honey-700/30 border border-honey-500/30 flex items-center justify-center text-honey-400 group-hover:border-honey-400 transition-colors">
-            <span className="text-base font-serif font-semibold text-honey-300">C</span>
-          </div>
+          <img
+            src="/brand/colibri-icon.svg"
+            alt=""
+            aria-hidden="true"
+            width="40"
+            height="40"
+            className="w-9 h-9 sm:w-10 sm:h-10 object-contain transition-transform group-hover:-translate-y-0.5"
+          />
           <div className="flex flex-col">
             <span className="whitespace-nowrap text-base font-serif font-semibold tracking-wide text-sand-50 group-hover:text-honey-300 transition-colors">
               Colibrí <span className="italic font-normal text-honey-300">Dorado</span>
@@ -52,14 +57,16 @@ export default function Navbar({ onOpenNotify, onOpenOrder }) {
 
         {/* Action buttons */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={onOpenNotify}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-sand-200 hover:text-white bg-moss-900/60 hover:bg-moss-800 border border-moss-700/50 transition-colors"
-          >
-            <Bell className="w-3 h-3 text-honey-400" />
-            <span>Alertas de Cosecha</span>
-          </button>
+          {onOpenNotify && (
+            <button
+              type="button"
+              onClick={onOpenNotify}
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-sand-200 hover:text-white bg-moss-900/60 hover:bg-moss-800 border border-moss-700/50 transition-colors"
+            >
+              <Bell className="w-3 h-3 text-honey-400" />
+              <span>Alertas de Cosecha</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -104,19 +111,21 @@ export default function Navbar({ onOpenNotify, onOpenOrder }) {
                 </a>
               </li>
             ))}
-            <li className="sm:hidden mt-2 pt-2 border-t border-moss-700/40">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onOpenNotify();
-                }}
-                className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-medium text-sand-200 hover:text-white hover:bg-moss-900/60 transition-colors"
-              >
-                <Bell className="w-4 h-4 text-honey-400" />
-                <span>Alertas de Cosecha</span>
-              </button>
-            </li>
+            {onOpenNotify && (
+              <li className="sm:hidden mt-2 pt-2 border-t border-moss-700/40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenNotify();
+                  }}
+                  className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-medium text-sand-200 hover:text-white hover:bg-moss-900/60 transition-colors"
+                >
+                  <Bell className="w-4 h-4 text-honey-400" />
+                  <span>Alertas de Cosecha</span>
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
       )}
