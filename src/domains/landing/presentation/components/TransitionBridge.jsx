@@ -183,6 +183,7 @@ export default function TransitionBridge() {
           playsInline
           preload="none"
           aria-hidden="true"
+          tabIndex={-1}
           className="absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-[80%_center] lg:landscape:inset-0 lg:landscape:object-[72%_center] lg:landscape:h-full"
         />
 

@@ -4,12 +4,11 @@ export default function ManifestoSection() {
   return (
     <section id="proceso" className="relative py-32 px-6 bg-sand-50">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-
         {/* Editorial Image - The Purest Detail */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           whileInView={{ opacity: 1, x: 0 }}
-          transition={{ duration: 1, ease: "easeOut" }}
+          transition={{ duration: 1, ease: 'easeOut' }}
           viewport={{ once: true }}
           className="relative aspect-[4/5] overflow-hidden rounded-2xl shadow-2xl"
         >
@@ -44,7 +43,7 @@ export default function ManifestoSection() {
             viewport={{ once: true }}
             className="text-4xl sm:text-6xl font-serif text-forest-950 leading-tight mb-12"
           >
-            Pureza botánica, <br/>
+            Pureza botánica, <br />
             preservada en crudo.
           </motion.h2>
 
@@ -56,10 +55,13 @@ export default function ManifestoSection() {
             className="space-y-6 text-lg text-sand-500 font-sans leading-relaxed max-w-xl"
           >
             <p>
-              Nuestra miel pura no es un producto industrial; es el resultado de un diálogo respetuoso entre las abejas y los bosques subandinos de la zona cafetera.
+              Nuestra miel pura no es un producto industrial; es el resultado de un diálogo
+              respetuoso entre las abejas y los bosques subandinos de la zona cafetera.
             </p>
             <p>
-              Es miel sin procesar: sin filtrar, sin pasteurizar y sin procesos térmicos. Preservamos cada enzima, cada aroma y cada propiedad botánica original, entregando la miel exactamente como la naturaleza la diseñó en el corazón del Cauca.
+              Es miel sin procesar: sin filtrar, sin pasteurizar y sin procesos térmicos.
+              Preservamos cada enzima, cada aroma y cada propiedad botánica original, entregando la
+              miel exactamente como la naturaleza la diseñó en el corazón del Cauca.
             </p>
           </motion.div>
 

@@ -5,7 +5,6 @@ export default function ProductJewelSection() {
   return (
     <section id="cosechas" className="relative py-32 px-6 bg-sand-50">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-
         {/* Product Image - The Jewel */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
@@ -44,7 +43,7 @@ export default function ProductJewelSection() {
             viewport={{ once: true }}
             className="text-4xl sm:text-6xl font-serif text-forest-950 leading-tight mb-12"
           >
-            Cosecha <br/>
+            Cosecha <br />
             Limitada 2026
           </motion.h2>
 
@@ -57,10 +56,10 @@ export default function ProductJewelSection() {
               { label: 'Lote', value: 'Edición Limitada' },
             ].map((spec, i) => (
               <motion.div
-                key={i}
+                key={spec.label}
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + (i * 0.1) }}
+                transition={{ delay: 0.5 + i * 0.1 }}
                 viewport={{ once: true }}
                 className="flex items-start gap-3"
               >
@@ -81,8 +80,8 @@ export default function ProductJewelSection() {
             className="w-full p-6 rounded-2xl bg-white border border-sand-200 shadow-sm"
           >
             <p className="text-sand-500 font-sans text-sm leading-relaxed">
-              Cada frasco es numerado manualmente, asegurando que usted posea una pieza única de la biodiversidad andina.
-              Cosechada en el ecosistema subandino del Cauca.
+              Cada frasco es numerado manualmente, asegurando que usted posea una pieza única de la
+              biodiversidad andina. Cosechada en el ecosistema subandino del Cauca.
             </p>
           </motion.div>
         </div>
