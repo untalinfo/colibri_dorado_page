@@ -57,14 +57,16 @@ export default function Navbar({ onOpenNotify, onOpenOrder }) {
 
         {/* Action buttons */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={onOpenNotify}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-sand-200 hover:text-white bg-moss-900/60 hover:bg-moss-800 border border-moss-700/50 transition-colors"
-          >
-            <Bell className="w-3 h-3 text-honey-400" />
-            <span>Alertas de Cosecha</span>
-          </button>
+          {onOpenNotify && (
+            <button
+              type="button"
+              onClick={onOpenNotify}
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-sand-200 hover:text-white bg-moss-900/60 hover:bg-moss-800 border border-moss-700/50 transition-colors"
+            >
+              <Bell className="w-3 h-3 text-honey-400" />
+              <span>Alertas de Cosecha</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -109,19 +111,21 @@ export default function Navbar({ onOpenNotify, onOpenOrder }) {
                 </a>
               </li>
             ))}
-            <li className="sm:hidden mt-2 pt-2 border-t border-moss-700/40">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onOpenNotify();
-                }}
-                className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-medium text-sand-200 hover:text-white hover:bg-moss-900/60 transition-colors"
-              >
-                <Bell className="w-4 h-4 text-honey-400" />
-                <span>Alertas de Cosecha</span>
-              </button>
-            </li>
+            {onOpenNotify && (
+              <li className="sm:hidden mt-2 pt-2 border-t border-moss-700/40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenNotify();
+                  }}
+                  className="w-full flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-medium text-sand-200 hover:text-white hover:bg-moss-900/60 transition-colors"
+                >
+                  <Bell className="w-4 h-4 text-honey-400" />
+                  <span>Alertas de Cosecha</span>
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
       )}

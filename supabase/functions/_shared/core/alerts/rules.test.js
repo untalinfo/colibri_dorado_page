@@ -4,7 +4,7 @@ import { CONSENT_VERSION, MAX_ALERT_BODY_BYTES, validateSubscribeInput } from '.
 
 describe('alerts rules', () => {
   it('exposes the server-side consent version and a 2 KB body cap', () => {
-    expect(CONSENT_VERSION).toBe('2026-12-01');
+    expect(CONSENT_VERSION).toBe('2026-12-02');
     expect(MAX_ALERT_BODY_BYTES).toBe(2048);
   });
 

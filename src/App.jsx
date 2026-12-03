@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import LandingPage from './domains/landing/presentation/pages/LandingPage';
+import { createSupabaseAlertsRepository } from './domains/notifications/infrastructure/supabaseAlertsRepository';
 import HarvestNotificationModal from './domains/notifications/presentation/components/HarvestNotificationModal';
 import { createSupabaseOrdersRepository } from './domains/orders/infrastructure/supabaseOrdersRepository';
 import OrderDrawer from './domains/orders/presentation/components/OrderDrawer';
 import LotProvider from './domains/orders/presentation/LotProvider';
 import Navbar from './shared/components/Navbar';
-import { getReservationsConfig } from './shared/lib/supabase';
+import { getAlertsConfig, getReservationsConfig } from './shared/lib/supabase';
 
 export default function App() {
   const [isNotifyOpen, setIsNotifyOpen] = useState(false);
@@ -17,19 +18,29 @@ export default function App() {
     return config ? createSupabaseOrdersRepository(config) : null;
   }, []);
 
+  // Same rule for alerts: no config, no entry points and no modal.
+  const alertsRepository = useMemo(() => {
+    const config = getAlertsConfig();
+    return config ? createSupabaseAlertsRepository(config) : null;
+  }, []);
+  const openNotify = alertsRepository ? () => setIsNotifyOpen(true) : undefined;
+
   const page = (
     <>
       {/* Top Navigation */}
-      <Navbar onOpenNotify={() => setIsNotifyOpen(true)} onOpenOrder={() => setIsOrderOpen(true)} />
+      <Navbar onOpenNotify={openNotify} onOpenOrder={() => setIsOrderOpen(true)} />
 
       {/* Pages orchestrator */}
-      <LandingPage
-        onOpenNotify={() => setIsNotifyOpen(true)}
-        onOpenOrder={() => setIsOrderOpen(true)}
-      />
+      <LandingPage onOpenNotify={openNotify} onOpenOrder={() => setIsOrderOpen(true)} />
 
       {/* Harvest Notification Modal (Subscribers) */}
-      <HarvestNotificationModal isOpen={isNotifyOpen} onClose={() => setIsNotifyOpen(false)} />
+      {alertsRepository && (
+        <HarvestNotificationModal
+          isOpen={isNotifyOpen}
+          onClose={() => setIsNotifyOpen(false)}
+          repository={alertsRepository}
+        />
+      )}
 
       {/* Interactive Order Drawer */}
       <OrderDrawer

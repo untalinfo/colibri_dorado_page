@@ -9,6 +9,17 @@ export function getReservationsConfig(env = import.meta.env) {
   return { url, anonKey };
 }
 
+// Same shape as the reservations config, behind its own flag so alerts roll out independently.
+// Build-time: hiding the alerts UI in production needs a rebuild and redeploy.
+export function getAlertsConfig(env = import.meta.env) {
+  const url = String(env.VITE_SUPABASE_URL ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  const anonKey = String(env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+  if (String(env.VITE_ALERTS_ENABLED) !== 'true' || !url || !anonKey) return null;
+  return { url, anonKey };
+}
+
 export class ApiError extends Error {
   constructor(code, status, message) {
     super(message ?? code);
