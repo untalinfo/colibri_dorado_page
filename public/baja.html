@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <!-- The URL carries the unsubscribe token: never send it to other sites. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self' https://yxbfneoywgwhcfoxataa.supabase.co http://127.0.0.1:54321; base-uri 'none'"
+    />
+    <title>Darte de baja de los avisos de cosecha | Colibrí Dorado</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { --bg: #0b140e; --panel: #121b15; --line: #1c2820; --text: #f4f0e8; --muted: #b8a68e; --accent: #cfa43d; --accent-soft: #e7d4ad; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.65; }
+      main { max-width: 34rem; margin: 0 auto; padding: 4rem 1.25rem; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.75rem 1.5rem; }
+      h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.75rem; }
+      p { margin: 0 0 1rem; }
+      .muted { color: var(--muted); font-size: 0.9rem; }
+      a { color: var(--accent-soft); }
+      a:hover { color: var(--accent); }
+      button { font: inherit; font-weight: 600; background: var(--accent); color: #1a1408; border: 0; border-radius: 999px; padding: 0.7rem 1.4rem; cursor: pointer; }
+      button:hover { background: var(--accent-soft); }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <form id="unsubscribe-form" method="post" hidden>
+        <section>
+          <h1>¿Dejar de recibir los avisos de cosecha?</h1>
+          <p>
+            Si confirmas, borramos tu correo de la lista de avisos de disponibilidad de Colibrí
+            Dorado y no te volveremos a escribir por este medio.
+          </p>
+          <input type="hidden" name="s" />
+          <input type="hidden" name="t" />
+          <button type="submit">Sí, darme de baja</button>
+        </section>
+      </form>
+
+      <section id="done" role="status" hidden>
+        <h1>Listo, te diste de baja</h1>
+        <p>
+          Borramos tu correo de la lista de avisos. Si algún día quieres volver a enterarte de las
+          cosechas, puedes suscribirte de nuevo desde la página.
+        </p>
+        <p><a href="/">Volver a Colibrí Dorado</a></p>
+      </section>
+
+      <section id="failed" role="alert" hidden>
+        <h1>No pudimos procesar tu baja</h1>
+        <p>
+          El enlace no es válido o está incompleto. Abre de nuevo el enlace de baja del último
+          correo que te enviamos, o escríbenos a
+          <a href="mailto:maitoez@gmail.com">maitoez@gmail.com</a> y te damos de baja a mano.
+        </p>
+        <p><a href="/">Volver a Colibrí Dorado</a></p>
+      </section>
+
+      <noscript>
+        <section>
+          <h1>Darte de baja</h1>
+          <p>
+            Esta página necesita JavaScript. También puedes escribirnos a
+            <a href="mailto:maitoez@gmail.com">maitoez@gmail.com</a> y te damos de baja a mano.
+          </p>
+        </section>
+      </noscript>
+
+      <p class="muted">
+        Más información en nuestra
+        <a href="/politica-de-privacidad.html">política de tratamiento de datos</a>.
+      </p>
+    </main>
+    <script src="/baja.js"></script>
+  </body>
+</html>

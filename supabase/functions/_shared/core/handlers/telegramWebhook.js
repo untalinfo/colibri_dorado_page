@@ -2,21 +2,15 @@ import { isAdminCallback, isAdminMessage } from '../admin/admins.js';
 import { adminDisplayName, syncDecision } from '../admin/alerts.js';
 import { chunk } from '../admin/format.js';
 import { parseCommand } from '../admin/parse.js';
+import { safeEqual } from '../crypto.js';
 import { errorResponse, jsonResponse } from '../http.js';
 
 const DATA = /^(c|r):(CD-[A-Z0-9]{6})$/;
 const STATUS = { c: 'confirmed', r: 'rejected' };
 const LABEL = { confirmed: '✅ Confirmado', rejected: '❌ Rechazado' };
 
-// Constant-time: always walks the longer input so neither content nor length short-circuits.
-export function safeEqual(a, b) {
-  const enc = new TextEncoder();
-  const x = enc.encode(String(a ?? ''));
-  const y = enc.encode(String(b ?? ''));
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
+// Moved to crypto.js; re-exported so existing imports keep working.
+export { safeEqual };
 
 const DECIDED = new Set(Object.keys(LABEL));
 
