@@ -1,7 +1,7 @@
 // Deno-side wiring: real dependencies from env. Not unit-tested (I/O only); covered by the smoke run.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { parseAdminIds } from './core/admin/admins.js';
-import { changeLotResult, summaryRows } from './core/admin/lotChange.js';
+import { alertCampaignResult, changeLotResult, summaryRows } from './core/admin/lotChange.js';
 import { adjustStockResult } from './core/admin/stock.js';
 import { createAlertDispatcher } from './core/alerts/dispatch.js';
 import { resolveEmailMode } from './core/alerts/emailMode.js';
@@ -352,6 +352,23 @@ export function buildDeps(config = loadConfig()) {
           p_value: value,
           p_admin_id: adminId,
           p_update_id: updateId,
+        }),
+      );
+    },
+    async purgeExpiredAlertSubscribers() {
+      return must(await supabase.rpc('purge_expired_alert_subscribers'));
+    },
+    async alertAudienceCount() {
+      return must(await supabase.rpc('alert_audience_count'));
+    },
+    async createAlertCampaign({ code, mode, adminId, updateId, cooldownHours }) {
+      return alertCampaignResult(
+        await supabase.rpc('create_alert_campaign', {
+          p_code: code,
+          p_mode: mode,
+          p_admin_id: adminId,
+          p_update_id: updateId,
+          p_cooldown_hours: cooldownHours,
         }),
       );
     },

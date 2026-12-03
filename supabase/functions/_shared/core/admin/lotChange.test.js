@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { changeLotResult, summaryRows } from './lotChange.js';
+import { alertCampaignResult, changeLotResult, summaryRows } from './lotChange.js';
 
 describe('changeLotResult', () => {
   it('passes the RPC result through', () => {
@@ -28,5 +28,23 @@ describe('summaryRows', () => {
     });
     expect(rows[0].revenue_cop).toBe(76000);
     expect(() => summaryRows({ error: new Error('boom') })).toThrow('boom');
+  });
+});
+
+describe('alertCampaignResult', () => {
+  it('passes data through, maps known codes and rethrows the rest', () => {
+    const data = { campaign_id: 'c1' };
+    expect(alertCampaignResult({ data, error: null })).toBe(data);
+    for (const code of [
+      'INVALID_ARGS',
+      'LOT_NOT_FOUND',
+      'LOT_NOT_AVAILABLE',
+      'RECENT_CAMPAIGN',
+      'NO_AUDIENCE',
+    ]) {
+      expect(alertCampaignResult({ error: { message: `x ${code}` } })).toEqual({ error: code });
+    }
+    const error = new Error('down');
+    expect(() => alertCampaignResult({ error })).toThrow(error);
   });
 });

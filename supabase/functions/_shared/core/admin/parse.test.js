@@ -148,5 +148,18 @@ describe('stock commands', () => {
     it('/ayuda lists the new commands', () => {
       expect(USAGE).toEqual(expect.arrayContaining(['/pausar <código>', '/resumen [días]']));
     });
+
+    it('/avisar takes a code and an optional literal confirmar', () => {
+      const usage = '/avisar <código> [confirmar]';
+      expect(parseCommand('/avisar M500')).toEqual({
+        name: 'avisar',
+        args: { code: 'm500', confirm: false },
+      });
+      expect(parseCommand('/avisar m500 CONFIRMAR').args).toEqual({ code: 'm500', confirm: true });
+      for (const bad of ['/avisar', '/avisar !!', '/avisar m500 si', '/avisar m500 confirmar x']) {
+        expect(parseCommand(bad)).toEqual({ name: 'avisar', usage });
+      }
+      expect(USAGE).toContain(usage);
+    });
   });
 });

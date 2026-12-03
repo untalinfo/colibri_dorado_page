@@ -10,3 +10,4 @@ export const PRICE_MIN = 1000; // COP; used by /precio and change_lot from S4
 export const PRICE_MAX = 1000000;
 export const SUMMARY_WINDOW = 7; // days
 export const LOT_CODE_RE = /^[a-z0-9]{2,8}$/;
+export const ALERT_COOLDOWN_HOURS = 24; // min gap between finished live campaigns of one lot
