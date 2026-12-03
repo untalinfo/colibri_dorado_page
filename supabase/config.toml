@@ -45,6 +45,12 @@ entrypoint = "./functions/create-order/index.js"
 [functions.subscribe-alert]
 entrypoint = "./functions/subscribe-alert/index.js"
 
+# Reached by a plain HTML form POST and by mail clients (one-click): no Supabase JWT.
+# Authenticated by the HMAC token instead.
+[functions.unsubscribe]
+entrypoint = "./functions/unsubscribe/index.js"
+verify_jwt = false
+
 [functions.submit-receipt]
 entrypoint = "./functions/submit-receipt/index.js"
 

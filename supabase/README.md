@@ -47,7 +47,9 @@ The `receipts` bucket is private (5 MB, jpeg/png/webp/pdf).
 `get-lot`, `create-order`, `subscribe-alert`, `submit-receipt` (public, JWT verified) and
 `telegram-webhook` (`verify_jwt = false`: Telegram sends no JWT, so it is
 authenticated by the `secret_token` header; wrong/missing header gives 401, an
-unset secret rejects everything). The webhook only accepts `callback_query`
+unset secret rejects everything). `unsubscribe` is also `verify_jwt = false`: it is reached
+by a plain form POST from `public/baja.html` and by mail clients (RFC 8058 one-click), and is
+authenticated by the HMAC token in the link. The webhook only accepts `callback_query`
 from the owner's user id AND chat id, and always answers 200 to authenticated
 requests so Telegram never retry-storms. Rejecting an order releases its stock
 (`available_units` only counts pending/confirmed holds).
@@ -64,6 +66,8 @@ Copy `supabase/functions/.env.example` and fill it in; deploy with
 | `RATE_LIMIT_PER_HOUR` | create-order limit per IP |
 | `SUBSCRIBE_RATE_LIMIT_PER_HOUR` | subscribe-alert limit per IP (separate from create-order) |
 | `ALERTS_SUBSCRIBE_ENABLED` | runtime kill switch: only `true` enables subscribe-alert, otherwise it answers `503 SUBSCRIBE_DISABLED` (no site rebuild needed) |
+| `ALERTS_UNSUBSCRIBE_SECRET` | random string of at least 32 chars signing unsubscribe links (HMAC-SHA256); unset or shorter = every unsubscribe fails closed; rotating it invalidates links already sent |
+| `ALERTS_SITE_URL` | public site origin serving `baja.html`; `unsubscribe` redirects back to it (unset = 500) |
 | `CLIENT_IP_HEADER` | pin the platform client-IP header |
 | `TELEGRAM_BOT_TOKEN` | bot token from @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | random string, also used as `secret_token` below |
@@ -112,7 +116,7 @@ every function call fails CORS.
 - [ ] Confirm the platform's client-IP header on the deployed function, then pin `CLIENT_IP_HEADER`. Without it every caller shares the `unknown` rate-limit bucket, so a few requests lock out create-order and subscribe-alert for everyone.
 - [ ] Set `RATE_LIMIT_PER_HOUR`, `IP_HASH_SALT` (random), `ALLOWED_ORIGINS` (production origin only).
 - [ ] Service role key is injected by Supabase; never ship it to the client.
-- [ ] `supabase db push` and `supabase functions deploy` (get-lot, create-order, subscribe-alert, submit-receipt, telegram-webhook).
+- [ ] `supabase db push` and `supabase functions deploy` (get-lot, create-order, subscribe-alert, unsubscribe, submit-receipt, telegram-webhook).
 - [ ] Lot row created with the upsert above (real Nequi number, holder/QR, price, stock), never in git; `get-lot` returns it.
 - [ ] Telegram bot, `ADMIN_CHAT_IDS`, webhook secret, `setWebhook` done; `getWebhookInfo` shows the URL and no `last_error_message`.
 - [ ] Every `ADMIN_CHAT_IDS` entry is an admin's personal user id (private chat with the bot, who has pressed Start), not a group id: taps are only accepted when both the tapping user and the chat match one of them.
@@ -220,3 +224,25 @@ cleanly, remove the `OWNER_CHAT_ID` fallback and delete that secret.
 
 Rollback: redeploy the previous functions, re-run `setMyCommands` without the four entries,
 then run the S4 section of `supabase/rollback/admin_bot.down.sql` (first, before S3).
+
+## Harvest alerts: S3 (campaigns and unsubscribe)
+
+Deploy order: apply migration `20261201000001_harvest_alerts_s3.sql`, set
+`ALERTS_UNSUBSCRIBE_SECRET` and `ALERTS_SITE_URL`, deploy `unsubscribe`, then publish the site
+(it ships `public/baja.html` and `public/baja.js`).
+
+Unsubscribe flow: the email links to `{ALERTS_SITE_URL}/baja.html?s=<id>&t=<token>`. Opening it
+never unsubscribes (mail scanners prefetch links); the person presses the button, which POSTs to
+the function. A valid token hard-deletes the subscriber (its delivery rows keep their history with
+no subscriber; unsent ones are skipped) and the form gets a 303 back to
+`baja.html?estado=ok|error`. Mail-client one-click POSTs (RFC 8058) get 200/400, no redirect.
+A failing retention purge never blocks the opt-out. `baja.js` and the page CSP `form-action` hardcode the
+production function URL: update both if the Supabase project changes.
+
+Retention: `purge_expired_alert_subscribers()` deletes subscribers whose latest alert (or consent,
+if none) is older than 2 years. It runs at the start of every `unsubscribe_alert` call. Optional,
+if pg_cron is enabled: `select cron.schedule('purge-alert-subscribers', '0 4 * * *',
+'select public.purge_expired_alert_subscribers()');`.
+
+Rollback: redeploy the previous functions, delete the `unsubscribe` function, then run the S3
+section of `supabase/rollback/harvest_alerts.down.sql` (before S1).

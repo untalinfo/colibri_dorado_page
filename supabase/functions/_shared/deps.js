@@ -48,6 +48,15 @@ export function loadSubscribeConfig() {
   };
 }
 
+// A missing or short (<32 chars) secret or a missing site URL is handled by the unsubscribe
+// handler (fail closed).
+export function loadUnsubscribeConfig() {
+  return {
+    unsubscribeSecret: Deno.env.get('ALERTS_UNSUBSCRIBE_SECRET')?.trim() ?? '',
+    siteUrl: Deno.env.get('ALERTS_SITE_URL')?.trim() ?? '',
+  };
+}
+
 // CLIENT_IP_HEADER pins the platform header once confirmed on deploy; otherwise the default resolver.
 export function loadClientIpResolver() {
   const header = Deno.env.get('CLIENT_IP_HEADER')?.trim().toLowerCase();
@@ -153,6 +162,9 @@ export function buildDeps(config = loadConfig()) {
         p_ip_hash: a.ipHash,
         p_rate_limit: a.rateLimit,
       }),
+    // Returns { data, error } as-is: the handler maps RPC errors itself.
+    unsubscribeAlert: (subscriberId) =>
+      supabase.rpc('unsubscribe_alert', { p_subscriber_id: subscriberId }),
     async releaseOrder(id) {
       must(
         await supabase
