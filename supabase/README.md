@@ -68,6 +68,8 @@ Copy `supabase/functions/.env.example` and fill it in; deploy with
 | `ALERTS_SUBSCRIBE_ENABLED` | runtime kill switch: only `true` enables subscribe-alert, otherwise it answers `503 SUBSCRIBE_DISABLED` (no site rebuild needed) |
 | `ALERTS_UNSUBSCRIBE_SECRET` | random string of at least 32 chars signing unsubscribe links (HMAC-SHA256); unset or shorter = every unsubscribe fails closed; rotating it invalidates links already sent |
 | `ALERTS_SITE_URL` | public site origin serving `baja.html`; `unsubscribe` redirects back to it (unset = 500) |
+| `ALERTS_EMAIL_MODE` | `off` (default, also for unknown values), `dry_run` (marks deliveries and logs a preview, sends nothing) or `live`; `live` without `RESEND_API_KEY` or `RESEND_FROM` falls back to `off` (logged) |
+| `ALERTS_DAILY_CAP`, `ALERTS_SEND_DELAY_MS` | live alert emails per rolling 24h (default 90, leaves room for owner emails on the Resend free plan) and pause between emails (default 600 ms) |
 | `CLIENT_IP_HEADER` | pin the platform client-IP header |
 | `TELEGRAM_BOT_TOKEN` | bot token from @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | random string, also used as `secret_token` below |
@@ -246,3 +248,20 @@ if pg_cron is enabled: `select cron.schedule('purge-alert-subscribers', '0 4 * *
 
 Rollback: redeploy the previous functions, delete the `unsubscribe` function, then run the S3
 section of `supabase/rollback/harvest_alerts.down.sql` (before S1).
+
+## Harvest alerts: S3b (sender)
+
+Apply migration `20261202000000_harvest_alerts_s3b.sql` (`release_alert_delivery`) and redeploy
+`telegram-webhook`. The sender runs in the background of that function (`EdgeRuntime.waitUntil`);
+the `/avisar` command that triggers it ships in the next PR. Each email carries `Idempotency-Key`
+(the delivery id), `List-Unsubscribe` (page and one-click function URL) and
+`List-Unsubscribe-Post`. A Resend 429 stops the run and hands the unsent batch back without
+spending an attempt; 5xx and timeouts go back to pending (3 attempts); other 4xx fail the row.
+401/403 (key, domain) and 409 stop the run and release the batch, as do 3 consecutive 5xx/timeouts
+and the 100 s time box (`deadlineMs`). The effective mode is the more conservative of
+`ALERTS_EMAIL_MODE` and the campaign's mode. `List-Unsubscribe` holds only the one-click URL; the
+`baja.html` link is in the body. A person who unsubscribes between claim and send can still get that
+one email (at most one).
+
+Rollback: redeploy the previous functions, then run the S3b section of
+`supabase/rollback/harvest_alerts.down.sql` (before S3).

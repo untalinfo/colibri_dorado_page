@@ -1,5 +1,5 @@
-import { fetchWithTimeout } from './fetchTimeout.js';
 import { buildSummary, escapeHtml } from './format.js';
+import { postEmail } from './resend.js';
 
 export function createEmailChannel({
   apiKey,
@@ -12,23 +12,11 @@ export function createEmailChannel({
     async send(order) {
       const text = buildSummary(order);
       const html = `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
-      const res = await fetchWithTimeout(
-        fetch,
-        'https://api.resend.com/emails',
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({
-            from,
-            to: [to],
-            subject: `Comprobante pendiente ${order.ref}`,
-            text,
-            html,
-          }),
-        },
-        timeoutMs,
+      const res = await postEmail(
+        { apiKey, fetch, timeoutMs },
+        { from, to, subject: `Comprobante pendiente ${order.ref}`, text, html },
       );
-      if (!res.ok) throw new Error(`resend http ${res.status}`);
+      if (!res.ok) throw new Error(`resend http ${res.status || res.code}`);
     },
   };
 }
