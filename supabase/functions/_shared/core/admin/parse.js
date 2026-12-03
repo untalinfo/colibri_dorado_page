@@ -87,6 +87,14 @@ COMMANDS.precio = {
 };
 COMMANDS.pausar = { usage: '/pausar <código>', args: onlyCode };
 COMMANDS.reanudar = { usage: '/reanudar <código>', args: onlyCode };
+COMMANDS.avisar = {
+  usage: '/avisar <código> [confirmar]',
+  args: ([rawCode, word, ...extra]) => {
+    const code = parseCode(rawCode);
+    const confirm = String(word ?? '').toLowerCase() === 'confirmar';
+    return code && extra.length === 0 && (word === undefined || confirm) ? { code, confirm } : null;
+  },
+};
 COMMANDS.resumen = {
   usage: '/resumen [días]',
   args: ([raw, ...extra]) => {

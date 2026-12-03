@@ -1,3 +1,4 @@
+import { createAvisar, subscribersHint } from './avisar.js';
 import { LIST_CAP } from './constants.js';
 import {
   formatActiveChange,
@@ -13,18 +14,24 @@ import {
 const HINT = 'Comando no reconocido. Usa /ayuda para ver los comandos.';
 
 // run() resolves to the plain-text reply. Invalid input never reaches the DB.
-export function createAdminCommands({ db, now = () => new Date() }) {
+export function createAdminCommands({ db, alerts = { mode: 'off' }, now = () => new Date() }) {
+  const hint = (code) => subscribersHint({ db, alerts }, code);
   const adjust =
     (kind) =>
-    async (args, { adminId, updateId }) =>
-      formatAdjustment(args, await db.adjustStock({ ...args, kind, adminId, updateId }));
+    async (args, { adminId, updateId }) => {
+      const result = await db.adjustStock({ ...args, kind, adminId, updateId });
+      const reply = formatAdjustment(args, result);
+      const restocked = !result.error && !result.replayed && result.stock === args.delta;
+      return restocked ? reply + (await hint(args.code)) : reply;
+    };
   const setActive =
     (value) =>
-    async (args, { adminId, updateId }) =>
-      formatActiveChange(
-        args,
-        await db.changeLot({ ...args, kind: 'active', value, adminId, updateId }),
-      );
+    async (args, { adminId, updateId }) => {
+      const result = await db.changeLot({ ...args, kind: 'active', value, adminId, updateId });
+      const reply = formatActiveChange(args, result);
+      const resumed = value === 1 && !result.error && result.changed && !result.replayed;
+      return resumed ? reply + (await hint(args.code)) : reply;
+    };
   const handlers = {
     ayuda: async () => formatHelp(),
     lotes: async () => formatLots(await db.lotOverview()),
@@ -33,6 +40,7 @@ export function createAdminCommands({ db, now = () => new Date() }) {
       const order = await db.getOrder(ref);
       return order ? formatOrder(order) : 'Pedido no encontrado';
     },
+    avisar: createAvisar({ db, alerts }),
     agregar: adjust('add'),
     corregir: adjust('correct'),
     precio: async ({ code, price }, { adminId, updateId }) =>

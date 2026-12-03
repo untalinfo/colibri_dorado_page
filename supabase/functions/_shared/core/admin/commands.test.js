@@ -231,4 +231,166 @@ describe('admin commands', () => {
       expect(await run('/resumen 1')).toContain('último día');
     });
   });
+
+  describe('/avisar and subscriber hints (PR4)', () => {
+    const LOT = { code: 'm500', name: 'Miel 500g', available: 4, active: true };
+    const CAMPAIGN = { campaign_id: 'c1', mode: 'live', recipients: 3, replayed: false };
+    const alertSetup = (mode = 'live', over = {}) => {
+      const alerts = { mode, dispatch: vi.fn() };
+      const db = {
+        lotOverview: vi.fn().mockResolvedValue([LOT]),
+        purgeExpiredAlertSubscribers: vi.fn().mockResolvedValue(0),
+        alertAudienceCount: vi.fn().mockResolvedValue(3),
+        createAlertCampaign: vi.fn().mockResolvedValue(CAMPAIGN),
+        adjustStock: vi.fn().mockResolvedValue({ stock: 5, available: 5, replayed: false }),
+        changeLot: vi.fn().mockResolvedValue({ changed: true, old: 0, new: 1, replayed: false }),
+        ...over,
+      };
+      const commands = createAdminCommands({ db, alerts });
+      const run = (text) => commands.run(parseCommand(text), { adminId: '7', updateId: 42 });
+      return { db, alerts, run };
+    };
+
+    it('refuses when the mode is off and touches nothing', async () => {
+      const { db, alerts, run } = alertSetup('off');
+      expect(await run('/avisar m500 confirmar')).toContain('ALERTS_EMAIL_MODE=off');
+      expect(await run('/avisar m500')).toContain('ALERTS_EMAIL_MODE=off');
+      noDb(db);
+      expect(alerts.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('previews lot, subscribers, mode and the confirm command without writing', async () => {
+      const { db, alerts, run } = alertSetup('dry_run');
+      const text = await run('/avisar m500');
+      expect(text).toContain('Miel 500g');
+      expect(text).toContain('3');
+      expect(text).toContain('dry_run');
+      expect(text).toContain('/avisar m500 confirmar');
+      expect(db.purgeExpiredAlertSubscribers).toHaveBeenCalled();
+      expect(db.createAlertCampaign).not.toHaveBeenCalled();
+      expect(alerts.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('does not offer to confirm with zero subscribers or an unknown lot', async () => {
+      const empty = alertSetup('live', { alertAudienceCount: vi.fn().mockResolvedValue(0) });
+      expect(await empty.run('/avisar m500')).not.toContain('confirmar');
+      const none = alertSetup('live', { lotOverview: vi.fn().mockResolvedValue([]) });
+      expect(await none.run('/avisar m500 confirmar')).toContain('Lote no encontrado');
+      expect(none.db.createAlertCampaign).not.toHaveBeenCalled();
+    });
+
+    it('a failing purge never blocks the command', async () => {
+      const { run } = alertSetup('live', {
+        purgeExpiredAlertSubscribers: vi.fn().mockRejectedValue(new Error('boom')),
+      });
+      expect(await run('/avisar m500')).toContain('/avisar m500 confirmar');
+    });
+
+    it('confirm creates the campaign with the update id and dispatches in the background', async () => {
+      const { db, alerts, run } = alertSetup('live');
+      const text = await run('/avisar m500 confirmar');
+      expect(db.createAlertCampaign).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'm500', mode: 'live', adminId: '7', updateId: 42 }),
+      );
+      expect(alerts.dispatch).toHaveBeenCalledWith({
+        campaignId: 'c1',
+        lot: { name: 'Miel 500g' },
+        mode: 'live',
+        adminId: '7',
+      });
+      expect(text).toContain('segundo plano');
+    });
+
+    it('a replayed update id never dispatches twice', async () => {
+      const { alerts, run } = alertSetup('live', {
+        createAlertCampaign: vi.fn().mockResolvedValue({ ...CAMPAIGN, replayed: true }),
+      });
+      expect(await run('/avisar m500 confirmar')).toContain('Ya en proceso');
+      expect(alerts.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('resumes an open campaign of the same mode but refuses a different mode', async () => {
+      const same = alertSetup('live', {
+        createAlertCampaign: vi.fn().mockResolvedValue({ ...CAMPAIGN, resumed: true }),
+      });
+      await same.run('/avisar m500 confirmar');
+      expect(same.alerts.dispatch).toHaveBeenCalledTimes(1);
+      const other = alertSetup('live', {
+        createAlertCampaign: vi
+          .fn()
+          .mockResolvedValue({ ...CAMPAIGN, mode: 'dry_run', resumed: true }),
+      });
+      const text = await other.run('/avisar m500 confirmar');
+      expect(text).toContain('dry_run');
+      expect(text).toContain('live');
+      expect(other.alerts.dispatch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['RECENT_CAMPAIGN', 'hace poco'],
+      ['NO_AUDIENCE', 'suscriptores'],
+      ['LOT_NOT_AVAILABLE', 'disponible'],
+      ['INVALID_ARGS', 'reintenta'],
+    ])('maps the %s error to a friendly reply', async (error, fragment) => {
+      const { alerts, run } = alertSetup('live', {
+        createAlertCampaign: vi.fn().mockResolvedValue({ error }),
+      });
+      expect(await run('/avisar m500 confirmar')).toContain(fragment);
+      expect(alerts.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('hints the waiting subscribers after /agregar from zero stock', async () => {
+      const { run } = alertSetup('live');
+      expect(await run('/agregar m500 5')).toContain(
+        'Hay 3 suscriptores esperando. Usa /avisar m500',
+      );
+    });
+
+    it('no hint when stock was already positive, zero subscribers, replay, off or count fails', async () => {
+      const had = alertSetup('live', {
+        adjustStock: vi.fn().mockResolvedValue({ stock: 9, available: 9, replayed: false }),
+      });
+      expect(await had.run('/agregar m500 4')).not.toContain('esperando');
+      const none = alertSetup('live', { alertAudienceCount: vi.fn().mockResolvedValue(0) });
+      expect(await none.run('/agregar m500 5')).not.toContain('esperando');
+      const replay = alertSetup('live', {
+        adjustStock: vi.fn().mockResolvedValue({ stock: 5, available: 5, replayed: true }),
+      });
+      expect(await replay.run('/agregar m500 5')).not.toContain('esperando');
+      const off = alertSetup('off');
+      expect(await off.run('/agregar m500 5')).not.toContain('esperando');
+      expect(off.db.alertAudienceCount).not.toHaveBeenCalled();
+      const broken = alertSetup('live', {
+        alertAudienceCount: vi.fn().mockRejectedValue(new Error('x')),
+      });
+      expect(await broken.run('/agregar m500 5')).toContain('Stock m500');
+    });
+
+    it('no hint when the lot is paused or has no available stock after the command', async () => {
+      for (const lot of [
+        { ...LOT, active: false },
+        { ...LOT, available: 0 },
+      ]) {
+        const { db, run } = alertSetup('live', {
+          lotOverview: vi.fn().mockResolvedValue([lot]),
+        });
+        expect(await run('/agregar m500 5')).not.toContain('esperando');
+        expect(db.alertAudienceCount).not.toHaveBeenCalled();
+      }
+    });
+
+    it('hints after /corregir from zero and /reanudar of a paused lot, never after /pausar', async () => {
+      const { run } = alertSetup('live');
+      expect(await run('/corregir m500 +5 conteo')).toContain('esperando');
+      expect(await run('/reanudar m500')).toContain('Hay 3 suscriptores esperando');
+      const paused = alertSetup('live', {
+        changeLot: vi.fn().mockResolvedValue({ changed: true, old: 1, new: 0, replayed: false }),
+      });
+      expect(await paused.run('/pausar m500')).not.toContain('esperando');
+      const same = alertSetup('live', {
+        changeLot: vi.fn().mockResolvedValue({ changed: false, old: 1, new: 1, replayed: false }),
+      });
+      expect(await same.run('/reanudar m500')).not.toContain('esperando');
+    });
+  });
 });

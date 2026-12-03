@@ -4,7 +4,7 @@ const summaryText = (r) => {
     return `Envío en pausa: Resend limitó el ritmo. ${counts}. Repite /avisar <codigo> confirmar para continuar.`;
   }
   if (r.stopped === 'cap') {
-    return `Se alcanzó el tope diario o quedan reintentos. ${counts}. Repite /avisar <codigo> confirmar mañana para continuar.`;
+    return `Quedan envíos pendientes: se alcanzó el tope diario, quedan reintentos u otro envío de este lote sigue en curso (en ese caso te llegará su resumen). ${counts}. Si no llega otro resumen, repite /avisar <codigo> confirmar más tarde.`;
   }
   if (r.stopped.startsWith('provider_') || r.stopped === 'timeboxed') {
     return `Envío en pausa (${r.stopped}): revisa Resend. ${counts}. Repite /avisar <codigo> confirmar para continuar.`;
