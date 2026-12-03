@@ -1,6 +1,9 @@
 -- Rollback for harvest availability alerts. Run sections in reverse order (newest first).
 -- Redeploy the previous functions first (see README).
 
+-- S3b
+drop function if exists public.release_alert_delivery(uuid, text);
+
 -- S3
 drop function if exists public.complete_alert_campaign(uuid);
 drop function if exists public.mark_alert_delivery(uuid, text, text, text);

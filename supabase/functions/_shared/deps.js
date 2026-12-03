@@ -3,10 +3,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { parseAdminIds } from './core/admin/admins.js';
 import { changeLotResult, summaryRows } from './core/admin/lotChange.js';
 import { adjustStockResult } from './core/admin/stock.js';
+import { createAlertDispatcher } from './core/alerts/dispatch.js';
+import { resolveEmailMode } from './core/alerts/emailMode.js';
 import { CONSENT_VERSION } from './core/alerts/rules.js';
+import { createAlertSender } from './core/alerts/sender.js';
 import { resolveClientIp as defaultResolveClientIp } from './core/clientIp.js';
 import { createEmailChannel } from './core/notify/email.js';
 import { createNotifier } from './core/notify/notifier.js';
+import { postEmail } from './core/notify/resend.js';
 import { createTelegramChannel, createTelegramClient } from './core/notify/telegram.js';
 import { toPublicUrl } from './core/publicUrl.js';
 
@@ -55,6 +59,54 @@ export function loadUnsubscribeConfig() {
     unsubscribeSecret: Deno.env.get('ALERTS_UNSUBSCRIBE_SECRET')?.trim() ?? '',
     siteUrl: Deno.env.get('ALERTS_SITE_URL')?.trim() ?? '',
   };
+}
+
+const positiveInt = (name, fallback) => {
+  const n = Number.parseInt(Deno.env.get(name) ?? '', 10);
+  return n >= 0 ? n : fallback;
+};
+
+// Sending settings. ALERTS_EMAIL_MODE is off unless set to dry_run or live; live without the
+// Resend credentials degrades to off (logged, same convention as channel_disabled).
+export function loadAlertsSenderConfig() {
+  const env = (name) => Deno.env.get(name)?.trim() ?? '';
+  const { mode, reason } = resolveEmailMode({
+    ALERTS_EMAIL_MODE: env('ALERTS_EMAIL_MODE'),
+    RESEND_API_KEY: env('RESEND_API_KEY'),
+    RESEND_FROM: env('RESEND_FROM'),
+  });
+  if (reason) log('channel_disabled', { channel: 'alerts_email', reason });
+  return {
+    mode,
+    apiKey: env('RESEND_API_KEY'),
+    from: env('RESEND_FROM'),
+    dailyCap: positiveInt('ALERTS_DAILY_CAP', 90),
+    delayMs: positiveInt('ALERTS_SEND_DELAY_MS', 600),
+    batchSize: 10,
+    unsubscribeSecret: env('ALERTS_UNSUBSCRIBE_SECRET'),
+    siteUrl: env('ALERTS_SITE_URL'),
+    functionsUrl: `${env('SUPABASE_URL')}/functions/v1`,
+  };
+}
+
+// Returns { mode, dispatch }: dispatch({ campaignId, lot, adminId }) answers at once and sends in
+// the background (EdgeRuntime.waitUntil), then reports the outcome to that admin. The /avisar
+// command calls it.
+export function buildAlertsDispatcher(db, telegram) {
+  const config = loadAlertsSenderConfig();
+  const sender = createAlertSender({
+    db,
+    config,
+    log,
+    sendEmail: (message) => postEmail({ apiKey: config.apiKey, fetch }, message),
+  });
+  const dispatch = createAlertDispatcher({
+    sender,
+    log,
+    runInBackground,
+    notify: (adminId, text) => telegram.call('sendMessage', { chat_id: adminId, text }),
+  });
+  return { mode: config.mode, dispatch };
 }
 
 // CLIENT_IP_HEADER pins the platform header once confirmed on deploy; otherwise the default resolver.
@@ -165,6 +217,37 @@ export function buildDeps(config = loadConfig()) {
     // Returns { data, error } as-is: the handler maps RPC errors itself.
     unsubscribeAlert: (subscriberId) =>
       supabase.rpc('unsubscribe_alert', { p_subscriber_id: subscriberId }),
+    // Campaign sending RPCs: throw on error, the sender isolates failures per run.
+    async claimAlertDeliveries(campaignId, limit, dailyCap) {
+      return must(
+        await supabase.rpc('claim_alert_deliveries', {
+          p_campaign_id: campaignId,
+          p_limit: limit,
+          p_daily_cap: dailyCap,
+        }),
+      );
+    },
+    async markAlertDelivery(id, status, providerId, errorCode) {
+      return must(
+        await supabase.rpc('mark_alert_delivery', {
+          p_delivery_id: id,
+          p_status: status,
+          p_provider_id: providerId,
+          p_error_code: errorCode,
+        }),
+      );
+    },
+    async releaseAlertDelivery(id, errorCode) {
+      return must(
+        await supabase.rpc('release_alert_delivery', {
+          p_delivery_id: id,
+          p_error_code: errorCode,
+        }),
+      );
+    },
+    async completeAlertCampaign(campaignId) {
+      return must(await supabase.rpc('complete_alert_campaign', { p_campaign_id: campaignId }));
+    },
     async releaseOrder(id) {
       must(
         await supabase
