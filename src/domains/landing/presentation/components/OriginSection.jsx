@@ -4,7 +4,6 @@ export default function OriginSection() {
   return (
     <section id="origen" className="relative py-32 px-6 bg-white">
       <div className="max-w-6xl mx-auto">
-
         {/* Header Section */}
         <div className="text-center mb-32">
           <motion.span
@@ -23,13 +22,12 @@ export default function OriginSection() {
             viewport={{ once: true }}
             className="text-4xl sm:text-6xl font-serif text-forest-950 leading-tight"
           >
-            Desde el corazón de <br/> la Cordillera Caucana.
+            Desde el corazón de <br /> la Cordillera Caucana.
           </motion.h2>
         </div>
 
         {/* Storytelling Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-
           {/* Left Content - The Story */}
           <div className="lg:col-span-5 space-y-8">
             <motion.div
@@ -40,9 +38,12 @@ export default function OriginSection() {
               className="bg-sand-100 p-8 rounded-2xl border border-sand-200"
             >
               <p className="text-xl font-serif text-forest-950 mb-4 italic">
-                "La miel es el reflejo exacto del clima, la flora y el respeto que le tengamos a la colmena."
+                "La miel es el reflejo exacto del clima, la flora y el respeto que le tengamos a la
+                colmena."
               </p>
-              <p className="text-sand-600 font-sans text-sm">— Maestro Apicultor, Finca Los Colibríes</p>
+              <p className="text-sand-600 font-sans text-sm">
+                — Maestro Apicultor, Finca Los Colibríes
+              </p>
             </motion.div>
 
             <motion.div
@@ -53,10 +54,14 @@ export default function OriginSection() {
               className="space-y-6 text-sand-500 font-sans leading-relaxed"
             >
               <p>
-                A 1.750 metros sobre el nivel del mar, en Santa Elena, Piendamó, el paisaje se funde con la cultura cafetera. Aquí, en los bosques subandinos, las abejas recolectan el néctar de una flora diversa y silvestre.
+                A 1.750 metros sobre el nivel del mar, en Santa Elena, Piendamó, el paisaje se funde
+                con la cultura cafetera. Aquí, en los bosques subandinos, las abejas recolectan el
+                néctar de una flora diversa y silvestre.
               </p>
               <p>
-                Nuestra cosecha es manual y paciente. No forzamos los tiempos; esperamos a que la miel madure naturalmente en el panal, asegurando una densidad y un perfil aromático inigualable, impregnado de la esencia de la montaña caucana.
+                Nuestra cosecha es manual y paciente. No forzamos los tiempos; esperamos a que la
+                miel madure naturalmente en el panal, asegurando una densidad y un perfil aromático
+                inigualable, impregnado de la esencia de la montaña caucana.
               </p>
             </motion.div>
           </div>
@@ -66,7 +71,7 @@ export default function OriginSection() {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, ease: "easeOut" }}
+              transition={{ duration: 1, ease: 'easeOut' }}
               viewport={{ once: true }}
               className="relative z-10 rounded-2xl overflow-hidden shadow-xl"
             >
@@ -81,7 +86,6 @@ export default function OriginSection() {
               />
             </motion.div>
           </div>
-
         </div>
       </div>
     </section>
